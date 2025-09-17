@@ -1,0 +1,2426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Tracker</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --text-color: #e0e0e0;
+            --container-bg: #1e1e1e;
+            --form-bg: #2c2c2c;
+            --border-color: #333;
+            --header-bg: #3700b3;
+            --header-text: white;
+            --row-bg-even: #2c2c2c;
+            --accent-primary: #bb86fc;
+            --accent-secondary: #03dac6;
+            --button-text-dark: #121212;
+            --warn-color: #f39c12;
+            --menu-bg: #222;
+            --menu-item-hover: #444;
+        }
+
+        body.light-theme {
+            --bg-color: #f0f2f5;
+            --text-color: #333;
+            --container-bg: #ffffff;
+            --form-bg: #f8f9fa;
+            --border-color: #ddd;
+            --header-bg: #6200ee;
+            --header-text: white;
+            --row-bg-even: #f2f2f2;
+            --accent-primary: #3700b3;
+            --accent-secondary: #018786;
+            --button-text-dark: #ffffff;
+            --warn-color: #e67e22;
+            --menu-bg: #eee;
+            --menu-item-hover: #ddd;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .welcome-page {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            text-align: center;
+        }
+        .welcome-container {
+            background: var(--container-bg);
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+            max-width: 600px;
+        }
+        .welcome-container h1 {
+            color: var(--accent-primary);
+            font-size: 2.5em;
+        }
+        .welcome-container p {
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+        .start-button {
+            background-color: var(--accent-secondary);
+            color: var(--button-text-dark);
+            padding: 15px 30px;
+            border: none;
+            border-radius: 5px;
+            text-decoration: none;
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-top: 20px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .start-button:hover {
+            background-color: #018786;
+        }
+        .app-container {
+            display: none; /* Initially hidden */
+            height: 100vh;
+        }
+        .sidebar {
+            width: 250px;
+            background-color: var(--menu-bg);
+            padding: 20px;
+            box-shadow: 2px 0 5px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease-in-out;
+            position: fixed;
+            height: 100%;
+            z-index: 1000;
+            transform: translateX(-100%);
+        }
+        .sidebar.active {
+            transform: translateX(0);
+        }
+        .sidebar-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .sidebar-header h2 {
+            color: var(--accent-primary);
+            margin: 0;
+        }
+        .sidebar-menu {
+            list-style: none;
+            padding: 0;
+            flex-grow: 1;
+        }
+        .sidebar-menu-item {
+            padding: 15px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+        .sidebar-menu-item:hover, .sidebar-menu-item.active {
+            background-color: var(--menu-item-hover);
+        }
+        .main-content {
+            margin-left: 0;
+            padding: 20px;
+            flex-grow: 1;
+            transition: margin-left 0.3s ease-in-out;
+            overflow-y: auto;
+        }
+        .main-content.shifted {
+            margin-left: 250px;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .menu-toggle-btn {
+            font-size: 2em;
+            background: none;
+            border: none;
+            color: var(--text-color);
+            cursor: pointer;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: var(--container-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+        h1 {
+            color: var(--accent-primary);
+            text-align: center;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+        .filters {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        #searchInput, .filters select, .controls input[type="date"], #importFile, #itemsPerPage {
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: var(--form-bg);
+            color: var(--text-color);
+        }
+        .summary-boxes {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+        .summary-box {
+            background-color: var(--form-bg);
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .summary-box h3 {
+            margin-top: 0;
+            color: var(--accent-primary);
+        }
+        .summary-box table {
+            font-size: 1em;
+            margin-top: 10px;
+        }
+        .summary-box th, .summary-box td {
+            border: none;
+            padding: 5px;
+        }
+        .hidden {
+            display: none;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 0.9em;
+        }
+        th, td {
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            text-align: left;
+        }
+        th {
+            background-color: var(--header-bg);
+            color: var(--header-text);
+            cursor: pointer;
+        }
+        tr:nth-child(even) {
+            background-color: var(--row-bg-even);
+        }
+        .add-form {
+            background-color: var(--form-bg);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+        }
+        .add-form input, .add-form select, .add-form button {
+            width: 100%;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            background-color: var(--container-bg);
+            color: var(--text-color);
+        }
+        .form-buttons {
+            grid-column: 1 / -1;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .add-form button {
+            background-color: var(--accent-secondary);
+            color: var(--button-text-dark);
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            flex: 1;
+        }
+        .add-form button:hover {
+            opacity: 0.8;
+        }
+        .clear-btn {
+            background-color: var(--warn-color);
+            color: black;
+        }
+        .clear-btn:hover {
+            opacity: 0.8;
+        }
+        .download-button, .import-button, .toggle-report-btn, #resetFiltersBtn, #exportPdfBtn, #manageFieldsBtn, #managePaymentTypesBtn, #manageExpenseTypesBtn, #updateDenominationsBtn {
+            background-color: #3498db;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .download-button:hover, .import-button:hover, .toggle-report-btn:hover, #resetFiltersBtn:hover, #exportPdfBtn:hover, #manageFieldsBtn:hover, #managePaymentTypesBtn:hover, #manageExpenseTypesBtn:hover, #updateDenominationsBtn:hover {
+            background-color: #2980b9;
+        }
+        .action-buttons button {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 5px;
+        }
+        .edit-btn {
+            background-color: #f1c40f;
+            color: black;
+        }
+        .delete-btn {
+            background-color: #e74c3c;
+            color: white;
+        }
+        .theme-toggle-btn {
+            background-color: #34495e;
+            color: white;
+        }
+        .theme-toggle-btn:hover {
+            background-color: #2c3e50;
+        }
+        .import-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        #activeFilters {
+            margin-top: 10px;
+            font-style: italic;
+            color: var(--accent-primary);
+        }
+        .pagination-controls {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+            margin-bottom: 15px;
+        }
+        .pagination-controls button {
+            background-color: var(--header-bg);
+            color: var(--header-text);
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .pagination-controls button:disabled {
+            background-color: var(--border-color);
+            cursor: not-allowed;
+        }
+        #manageFieldsSection, #managePaymentTypesSection, #manageExpenseTypesSection, #managePettyCashFieldsSection, #manageChequeFieldsSection {
+            background-color: var(--form-bg);
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        .field-row, .option-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .field-row input, .option-row input {
+            flex-grow: 1;
+            padding: 8px;
+            background-color: var(--container-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+        .field-row button, .option-row button {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .field-row button:hover, .option-row button:hover {
+            opacity: 0.8;
+        }
+        .field-controls {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+        .petty-cash-denominations {
+            background-color: var(--form-bg);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .petty-cash-denominations h3 {
+            margin-top: 0;
+        }
+        .denominations-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px;
+            align-items: center;
+        }
+        .denomination-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .denomination-item label {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .denomination-item input {
+            width: 80%;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            background-color: var(--container-bg);
+            color: var(--text-color);
+            text-align: center;
+        }
+        .denomination-total {
+            margin-top: 15px;
+            font-size: 1.2em;
+            font-weight: bold;
+            text-align: center;
+        }
+        /* Modal for denomination deduction */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+            padding-top: 60px;
+        }
+        .modal-content {
+            background-color: var(--container-bg);
+            margin: 5% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 500px;
+            border-radius: 8px;
+            position: relative;
+        }
+        .close-btn {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .close-btn:hover,
+        .close-btn:focus {
+            color: #ccc;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .modal .denominations-grid {
+            margin-bottom: 20px;
+        }
+        @media (max-width: 800px) {
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .filters {
+                flex-direction: column;
+            }
+            .summary-box table {
+                width: 100%;
+            }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.20/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+    <div class="welcome-page" id="welcomePage">
+        <div class="welcome-container">
+            <h1>Welcome to the Financial Tracker!</h1>
+            <p>Your comprehensive tool for managing service charge, petty cash, and cheque payments. This application helps you to track, summarize, and report on your financial data with ease.</p>
+            <p>Click the button below to get started and manage your payments.</p>
+            <a href="#" class="start-button" id="launchAppBtn">Launch Application</a>
+        </div>
+    </div>
+    
+    <div class="app-container" id="appContainer">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Menu</h2>
+            </div>
+            <ul class="sidebar-menu">
+                <li class="sidebar-menu-item active" data-tab="serviceCharge">Service Charge Payments</li>
+                <li class="sidebar-menu-item" data-tab="pettyCash">Petty Cash Payments</li>
+                <li class="sidebar-menu-item" data-tab="chequePayments">Cheque Payments</li>
+                <li class="sidebar-menu-item" data-tab="combinedPayments">All Payments</li>
+            </ul>
+            <button id="themeToggleBtn" class="theme-toggle-btn" style="margin-top: auto;">Toggle Theme</button>
+        </div>
+
+        <div class="main-content" id="mainContent">
+            <div class="header">
+                <button class="menu-toggle-btn" id="menuToggleBtn">☰</button>
+                <h1 style="flex-grow: 1;">Financial Tracker</h1>
+            </div>
+
+            <div class="container">
+                <div id="serviceCharge" class="tab-content active">
+                    <div class="summary-boxes">
+                        <div class="summary-box">
+                            <h3>Totals Summary</h3>
+                            <div id="serviceChargeTotalsSummary"></div>
+                        </div>
+                        <div class="summary-box hidden" id="serviceChargeResidentSummaryBox">
+                            <h3>Resident Totals</h3>
+                            <div id="serviceChargeResidentSummary"></div>
+                        </div>
+                        <div class="summary-box hidden" id="serviceChargeFlatSummaryBox">
+                            <h3>Flat Totals</h3>
+                            <div id="serviceChargeFlatSummary"></div>
+                        </div>
+                    </div>
+        
+                    <div id="manageFieldsSection" class="hidden">
+                        <h3>Manage Custom Fields</h3>
+                        <p>Add new fields or remove existing ones. Changes will apply to all records.</p>
+                        <div id="fieldsContainer"></div>
+                        <div class="field-row">
+                            <input type="text" id="newFieldName" placeholder="New field name (e.g., 'Notes')">
+                            <button id="addFieldBtn">Add Field</button>
+                        </div>
+                    </div>
+        
+                    <div id="managePaymentTypesSection" class="hidden">
+                        <h3>Manage Payment Types</h3>
+                        <p>Add new options for the 'Payment type' dropdown. Changes will be saved.</p>
+                        <div id="paymentTypesContainer"></div>
+                        <div class="option-row">
+                            <input type="text" id="newPaymentTypeOption" placeholder="New option name (e.g., 'PayPal')">
+                            <button id="addPaymentTypeOptionBtn">Add Option</button>
+                        </div>
+                    </div>
+        
+                    <form id="addServiceChargeForm" class="add-form"></form>
+        
+                    <div class="controls">
+                        <div class="filters">
+                            <input type="text" id="serviceChargeSearchInput" placeholder="Search...">
+                            <select id="serviceChargeFilterPaymentType">
+                                <option value="all">All Payment Types</option>
+                            </select>
+                            <select id="serviceChargeFilterResident">
+                                <option value="all">All Residents</option>
+                            </select>
+                            <select id="serviceChargeFilterFlat">
+                                <option value="all">All Flats</option>
+                            </select>
+                            <input type="date" id="serviceChargeStartDate">
+                            <input type="date" id="serviceChargeEndDate">
+                            <button type="button" id="serviceChargeResetFiltersBtn">Reset Filters</button>
+                        </div>
+                        <div class="import-container">
+                            <button type="button" class="toggle-report-btn" data-report="serviceChargeResidentSummaryBox">Show Resident Totals</button>
+                            <button type="button" class="toggle-report-btn" data-report="serviceChargeFlatSummaryBox">Show Flat Totals</button>
+                            <button type="button" id="manageFieldsBtn">Manage Fields</button>
+                            <button type="button" id="managePaymentTypesBtn">Manage Payment Types</button>
+                            <label for="importServiceChargeFile" class="import-button">Import Data</label>
+                            <input type="file" id="importServiceChargeFile" accept=".csv" style="display: none;">
+                            <button type="button" id="exportServiceChargePdfBtn">Export to PDF</button>
+                            <a href="#" id="downloadServiceChargeLink" class="download-button" download="service_charge_data.csv">Download Data</a>
+                        </div>
+                    </div>
+                    
+                    <p id="serviceChargeActiveFilters"></p>
+        
+                    <div class="pagination-controls">
+                        <label for="serviceChargeItemsPerPage">Items per page:</label>
+                        <select id="serviceChargeItemsPerPage">
+                            <option value="10">10</option>
+                            <option value="25" selected>25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                        <button id="serviceChargePrevBtn" disabled>Previous</button>
+                        <span id="serviceChargePageInfo">Page 1 of 1</span>
+                        <button id="serviceChargeNextBtn" disabled>Next</button>
+                    </div>
+        
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead>
+                                <tr id="serviceChargeTableHeaders"></tr>
+                            </thead>
+                            <tbody id="serviceChargeTableBody">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+        
+                <div id="pettyCash" class="tab-content">
+                    <div class="petty-cash-denominations">
+                        <h3>Current Petty Cash Denominations</h3>
+                        <p>Enter the number of bills and coins you have. The total available cash will be calculated automatically.</p>
+                        <div class="denominations-grid">
+                            <div class="denomination-item">
+                                <label for="d50">£50</label>
+                                <input type="number" id="d50" min="0" value="0">
+                            </div>
+                            <div class="denomination-item">
+                                <label for="d20">£20</label>
+                                <input type="number" id="d20" min="0" value="0">
+                            </div>
+                            <div class="denomination-item">
+                                <label for="d10">£10</label>
+                                <input type="number" id="d10" min="0" value="0">
+                            </div>
+                            <div class="denomination-item">
+                                <label for="d5">£5</label>
+                                <input type="number" id="d5" min="0" value="0">
+                            </div>
+                            <div class="denomination-item">
+                                <label for="d2">£2</label>
+                                <input type="number" id="d2" min="0" value="0">
+                            </div>
+                            <div class="denomination-item">
+                                <label for="d1">£1</label>
+                                <input type="number" id="d1" min="0" value="0">
+                            </div>
+                            <div class="denomination-item">
+                                <label for="c50">50p</label>
+                                <input type="number" id="c50" min="0" value="0">
+                            </div>
+                            <div class="denomination-item">
+                                <label for="c20">20p</label>
+                                <input type="number" id="c20" min="0" value="0">
+                            </div>
+                            <div class="denomination-item">
+                                <label for="c10">10p</label>
+                                <input type="number" id="c10" min="0" value="0">
+                            </div>
+                            <div class="denomination-item">
+                                <label for="c5">5p</label>
+                                <input type="number" id="c5" min="0" value="0">
+                            </div>
+                            <div class="denomination-item">
+                                <label for="c2">2p</label>
+                                <input type="number" id="c2" min="0" value="0">
+                            </div>
+                            <div class="denomination-item">
+                                <label for="c1">1p</label>
+                                <input type="number" id="c1" min="0" value="0">
+                            </div>
+                        </div>
+                        <div class="denomination-total">
+                            Total Available: <span id="pettyCashDenominationTotal">£0.00</span>
+                        </div>
+                    </div>
+        
+                    <div class="summary-boxes">
+                        <div class="summary-box">
+                            <h3>Totals Summary</h3>
+                            <div id="pettyCashTotalsSummary"></div>
+                        </div>
+                        <div class="summary-box hidden" id="pettyCashCategorySummaryBox">
+                            <h3>Category Totals</h3>
+                            <div id="pettyCashCategorySummary"></div>
+                        </div>
+                        <div class="summary-box hidden" id="pettyCashSiteSummaryBox">
+                            <h3>Site Totals</h3>
+                            <div id="pettyCashSiteSummary"></div>
+                        </div>
+                    </div>
+        
+                    <div id="managePettyCashFieldsSection" class="hidden">
+                        <h3>Manage Custom Fields</h3>
+                        <p>Add new fields or remove existing ones. Changes will apply to all records.</p>
+                        <div id="pettyCashFieldsContainer"></div>
+                        <div class="field-row">
+                            <input type="text" id="newPettyCashFieldName" placeholder="New field name (e.g., 'Notes')">
+                            <button id="addPettyCashFieldBtn">Add Field</button>
+                        </div>
+                    </div>
+        
+                    <div id="manageExpenseTypesSection" class="hidden">
+                        <h3>Manage Expense Types</h3>
+                        <p>Add new options for the 'Category' dropdown. Changes will be saved.</p>
+                        <div id="expenseTypesContainer"></div>
+                        <div class="option-row">
+                            <input type="text" id="newExpenseTypeOption" placeholder="New option name (e.g., 'Groceries')">
+                            <button id="addExpenseTypeOptionBtn">Add Option</button>
+                        </div>
+                    </div>
+        
+                    <form id="addPettyCashForm" class="add-form"></form>
+        
+                    <div class="controls">
+                        <div class="filters">
+                            <input type="text" id="pettyCashSearchInput" placeholder="Search...">
+                            <select id="pettyCashFilterCategory">
+                                <option value="all">All Categories</option>
+                            </select>
+                            <select id="pettyCashFilterSite">
+                                <option value="all">All Sites</option>
+                            </select>
+                            <input type="date" id="pettyCashStartDate">
+                            <input type="date" id="pettyCashEndDate">
+                            <button type="button" id="pettyCashResetFiltersBtn">Reset Filters</button>
+                        </div>
+                        <div class="import-container">
+                            <button type="button" class="toggle-report-btn" data-report="pettyCashCategorySummaryBox">Show Category Totals</button>
+                            <button type="button" class="toggle-report-btn" data-report="pettyCashSiteSummaryBox">Show Site Totals</button>
+                            <button type="button" id="managePettyCashFieldsBtn">Manage Fields</button>
+                            <button type="button" id="manageExpenseTypesBtn">Manage Expense Types</button>
+                            <label for="importPettyCashFile" class="import-button">Import Data</label>
+                            <input type="file" id="importPettyCashFile" accept=".csv" style="display: none;">
+                            <button type="button" id="exportPettyCashPdfBtn">Export to PDF</button>
+                            <a href="#" id="downloadPettyCashLink" class="download-button" download="petty_cash_data.csv">Download Data</a>
+                        </div>
+                    </div>
+        
+                    <p id="pettyCashActiveFilters"></p>
+        
+                    <div class="pagination-controls">
+                        <label for="pettyCashItemsPerPage">Items per page:</label>
+                        <select id="pettyCashItemsPerPage">
+                            <option value="10">10</option>
+                            <option value="25" selected>25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                        <button id="pettyCashPrevBtn" disabled>Previous</button>
+                        <span id="pettyCashPageInfo">Page 1 of 1</span>
+                        <button id="pettyCashNextBtn" disabled>Next</button>
+                    </div>
+        
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead>
+                                <tr id="pettyCashTableHeaders"></tr>
+                            </thead>
+                            <tbody id="pettyCashTableBody">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="chequePayments" class="tab-content">
+                    <div class="summary-boxes">
+                        <div class="summary-box">
+                            <h3>Totals Summary</h3>
+                            <div id="chequePaymentsTotalsSummary"></div>
+                        </div>
+                    </div>
+        
+                    <div id="manageChequeFieldsSection" class="hidden">
+                        <h3>Manage Custom Fields</h3>
+                        <p>Add new fields or remove existing ones. Changes will apply to all records.</p>
+                        <div id="chequeFieldsContainer"></div>
+                        <div class="field-row">
+                            <input type="text" id="newChequeFieldName" placeholder="New field name (e.g., 'Notes')">
+                            <button id="addChequeFieldBtn">Add Field</button>
+                        </div>
+                    </div>
+        
+                    <form id="addChequePaymentsForm" class="add-form"></form>
+        
+                    <div class="controls">
+                        <div class="filters">
+                            <input type="text" id="chequePaymentsSearchInput" placeholder="Search...">
+                            <input type="date" id="chequePaymentsStartDate">
+                            <input type="date" id="chequePaymentsEndDate">
+                            <button type="button" id="chequePaymentsResetFiltersBtn">Reset Filters</button>
+                        </div>
+                        <div class="import-container">
+                            <button type="button" id="manageChequeFieldsBtn">Manage Fields</button>
+                            <label for="importChequePaymentsFile" class="import-button">Import Data</label>
+                            <input type="file" id="importChequePaymentsFile" accept=".csv" style="display: none;">
+                            <button type="button" id="exportChequePaymentsPdfBtn">Export to PDF</button>
+                            <a href="#" id="downloadChequePaymentsLink" class="download-button" download="cheque_payments_data.csv">Download Data</a>
+                        </div>
+                    </div>
+                    
+                    <p id="chequePaymentsActiveFilters"></p>
+        
+                    <div class="pagination-controls">
+                        <label for="chequePaymentsItemsPerPage">Items per page:</label>
+                        <select id="chequePaymentsItemsPerPage">
+                            <option value="10">10</option>
+                            <option value="25" selected>25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                        <button id="chequePaymentsPrevBtn" disabled>Previous</button>
+                        <span id="chequePaymentsPageInfo">Page 1 of 1</span>
+                        <button id="chequePaymentsNextBtn" disabled>Next</button>
+                    </div>
+        
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead>
+                                <tr id="chequePaymentsTableHeaders"></tr>
+                            </thead>
+                            <tbody id="chequePaymentsTableBody">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="combinedPayments" class="tab-content">
+                    <div class="summary-boxes">
+                        <div class="summary-box">
+                            <h3>Combined Totals Summary</h3>
+                            <div id="combinedTotalsSummary"></div>
+                        </div>
+                    </div>
+                    <div class="controls">
+                        <div class="filters">
+                            <input type="text" id="combinedSearchInput" placeholder="Search...">
+                            <input type="date" id="combinedStartDate">
+                            <input type="date" id="combinedEndDate">
+                            <button type="button" id="combinedResetFiltersBtn">Reset Filters</button>
+                        </div>
+                        <div class="import-container">
+                            <button type="button" id="exportCombinedPdfBtn">Export to PDF</button>
+                            <a href="#" id="downloadCombinedLink" class="download-button" download="all_payments_data.csv">Download Data</a>
+                        </div>
+                    </div>
+                    <p id="combinedActiveFilters"></p>
+                    <div class="pagination-controls">
+                        <label for="combinedItemsPerPage">Items per page:</label>
+                        <select id="combinedItemsPerPage">
+                            <option value="10">10</option>
+                            <option value="25" selected>25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                        <button id="combinedPrevBtn" disabled>Previous</button>
+                        <span id="combinedPageInfo">Page 1 of 1</span>
+                        <button id="combinedNextBtn" disabled>Next</button>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead>
+                                <tr id="combinedTableHeaders"></tr>
+                            </thead>
+                            <tbody id="combinedTableBody">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+        
+            </div>
+        </div>
+
+        <div id="denominationModal" class="modal">
+            <div class="modal-content">
+                <span class="close-btn">&times;</span>
+                <h3>Deduct Denominations</h3>
+                <p>Please enter the number of bills and coins used for this transaction:</p>
+                <div class="denominations-grid" id="modalDenominations">
+                    </div>
+                <div style="text-align: center; margin-top: 15px;">
+                    <button id="confirmDeductionBtn" class="download-button">Confirm Deduction</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        document.getElementById('launchAppBtn').addEventListener('click', (event) => {
+            event.preventDefault();
+            document.getElementById('welcomePage').style.display = 'none';
+            document.getElementById('appContainer').style.display = 'flex';
+        });
+
+        let serviceChargeData = [];
+        let pettyCashData = [];
+        let chequePaymentsData = [];
+        let activeTab = 'serviceCharge';
+        let currentSortColumn = {};
+        let currentSortDirection = {};
+        let debounceTimeout;
+        let currentPage = {};
+        let newItem = {}; // Holds the new item data before deduction
+
+        const serviceChargeDefaultFields = [
+            { id: "inputDate", name: "Date", type: "date", required: true, sortable: true },
+            { id: "inputFlat", name: "Flat #", type: "text", placeholder: "Flat #", required: true, list: "flats", sortable: true },
+            { id: "inputResident", name: "Resident", type: "text", placeholder: "Resident", required: true, list: "residents", sortable: true },
+            { id: "inputAmount", name: "Amount", type: "number", placeholder: "Amount (£)", required: true, min: "0", sortable: true },
+            { id: "inputPaymentType", name: "Payment type", type: "select", options: ["Card", "Bank Transfer", "Cheque", "Cash"], required: true, sortable: true },
+            { id: "inputRBS", name: "RBS #", type: "text", placeholder: "RBS #", sortable: false },
+            { id: "inputLodgment", name: "Lodgment #", type: "text", placeholder: "Lodgment #", sortable: false },
+            { id: "inputBankingReport", name: "Banking Report", type: "text", placeholder: "Banking Report", sortable: false },
+            { id: "inputSite", name: "Site", type: "text", placeholder: "Site", sortable: false }
+        ];
+
+        const pettyCashDefaultFields = [
+            { id: "inputDate", name: "Date", type: "date", required: true, sortable: true },
+            { id: "inputCategory", name: "Category", type: "select", options: ["Supplies", "Maintenance", "Travel", "Office"], required: true, sortable: true },
+            { id: "inputDescription", name: "Description", type: "text", placeholder: "Description", required: true, sortable: false },
+            { id: "inputAmount", name: "Amount", type: "number", placeholder: "Amount (£)", required: true, min: "0", sortable: true },
+            { id: "inputSite", name: "Site", type: "text", placeholder: "Site", sortable: true },
+            { id: "inputReference", name: "Reference #", type: "text", placeholder: "Reference #", sortable: false }
+        ];
+
+        const chequePaymentsDefaultFields = [
+            { id: "inputChequeDate", name: "Date", type: "date", required: true, sortable: true },
+            { id: "inputChequeNumber", name: "Cheque #", type: "text", placeholder: "Cheque #", required: true, sortable: true },
+            { id: "inputChequePayee", name: "Payee", type: "text", placeholder: "Payee", required: true, sortable: true },
+            { id: "inputChequeAmount", name: "Amount", type: "number", placeholder: "Amount (£)", required: true, min: "0", sortable: true },
+            { id: "inputChequeDescription", name: "Description", type: "text", placeholder: "Description", sortable: false }
+        ];
+        
+        const combinedDefaultFields = [
+            { id: "combinedType", name: "Type", sortable: true },
+            { id: "combinedDate", name: "Date", sortable: true },
+            { id: "combinedDescription", name: "Description", sortable: false },
+            { id: "combinedAmount", name: "Amount", sortable: true }
+        ];
+
+
+        let currentFields = {
+            'serviceCharge': [],
+            'pettyCash': [],
+            'chequePayments': [],
+            'combinedPayments': combinedDefaultFields
+        };
+        let paymentTypeOptions = [];
+        let expenseTypeOptions = [];
+
+        const denominations = {
+            d50: 50, d20: 20, d10: 10, d5: 5, d2: 2, d1: 1,
+            c50: 0.50, c20: 0.20, c10: 0.10, c5: 0.05, c2: 0.02, c1: 0.01
+        };
+        let pettyCashDenominationCounts = {};
+
+        // Function to check if localStorage is available
+        function isLocalStorageAvailable() {
+            try {
+                const test = '__localStorageTest__';
+                localStorage.setItem(test, test);
+                localStorage.removeItem(test);
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function saveData() {
+            if (isLocalStorageAvailable()) {
+                try {
+                    localStorage.setItem('serviceChargeData', JSON.stringify(serviceChargeData));
+                    localStorage.setItem('pettyCashData', JSON.stringify(pettyCashData));
+                    localStorage.setItem('chequePaymentsData', JSON.stringify(chequePaymentsData));
+                    localStorage.setItem('serviceChargeCustomFields', JSON.stringify(currentFields['serviceCharge']));
+                    localStorage.setItem('pettyCashCustomFields', JSON.stringify(currentFields['pettyCash']));
+                    localStorage.setItem('chequePaymentsCustomFields', JSON.stringify(currentFields['chequePayments']));
+                    localStorage.setItem('paymentTypeOptions', JSON.stringify(paymentTypeOptions));
+                    localStorage.setItem('expenseTypeOptions', JSON.stringify(expenseTypeOptions));
+                    localStorage.setItem('pettyCashDenominationCounts', JSON.stringify(pettyCashDenominationCounts));
+                } catch (e) {
+                    alert('An error occurred while saving data. Please check your browser settings or try a different browser.');
+                }
+            }
+        }
+
+        function loadData() {
+            if (isLocalStorageAvailable()) {
+                try {
+                    const savedServiceChargeData = localStorage.getItem('serviceChargeData');
+                    const savedPettyCashData = localStorage.getItem('pettyCashData');
+                    const savedChequePaymentsData = localStorage.getItem('chequePaymentsData');
+                    const savedServiceChargeFields = localStorage.getItem('serviceChargeCustomFields');
+                    const savedPettyCashFields = localStorage.getItem('pettyCashCustomFields');
+                    const savedChequePaymentsFields = localStorage.getItem('chequePaymentsCustomFields');
+                    const savedPaymentOptions = localStorage.getItem('paymentTypeOptions');
+                    const savedExpenseOptions = localStorage.getItem('expenseTypeOptions');
+                    const savedDenominationCounts = localStorage.getItem('pettyCashDenominationCounts');
+
+                    if (savedServiceChargeFields) {
+                        currentFields['serviceCharge'] = JSON.parse(savedServiceChargeFields);
+                    } else {
+                        currentFields['serviceCharge'] = serviceChargeDefaultFields;
+                    }
+                    if (savedPettyCashFields) {
+                        currentFields['pettyCash'] = JSON.parse(savedPettyCashFields);
+                    } else {
+                        currentFields['pettyCash'] = pettyCashDefaultFields;
+                    }
+                    if (savedChequePaymentsFields) {
+                        currentFields['chequePayments'] = JSON.parse(savedChequePaymentsFields);
+                    } else {
+                        currentFields['chequePayments'] = chequePaymentsDefaultFields;
+                    }
+
+                    if (savedPaymentOptions) {
+                        paymentTypeOptions = JSON.parse(savedPaymentOptions);
+                    } else {
+                        paymentTypeOptions = serviceChargeDefaultFields.find(f => f.name === 'Payment type').options;
+                    }
+                    
+                    if (savedExpenseOptions) {
+                        expenseTypeOptions = JSON.parse(savedExpenseOptions);
+                    } else {
+                        expenseTypeOptions = pettyCashDefaultFields.find(f => f.name === 'Category').options;
+                    }
+
+                    if (savedDenominationCounts) {
+                        pettyCashDenominationCounts = JSON.parse(savedDenominationCounts);
+                    } else {
+                        Object.keys(denominations).forEach(key => pettyCashDenominationCounts[key] = 0);
+                    }
+
+                    if (savedServiceChargeData) {
+                        serviceChargeData = JSON.parse(savedServiceChargeData);
+                    } else {
+                        // Sample data
+                        serviceChargeData = [
+                            { "Date": "2025-07-31", "Flat #": "4", "Resident": "Alliah Beattie", "Amount": 50, "Payment type": "Card", "RBS #": "856603507", "Lodgment #": "85660371", "Banking Report": "Banking Report - 85660371", "Site": "N/A" },
+                            { "Date": "2025-07-31", "Flat #": "10", "Resident": "Georgina Guest", "Amount": 200, "Payment type": "Card", "RBS #": "856603509", "Lodgment #": "85660373", "Banking Report": "Banking Report - 85660373", "Site": "N/A" },
+                            { "Date": "2025-07-31", "Flat #": "7", "Resident": "Alannah Andrews & Jordan Hill", "Amount": 200, "Payment type": "Card", "RBS #": "856603510", "Lodgment #": "85660373", "Banking Report": "Banking Report - 85660373", "Site": "N/A" },
+                            { "Date": "2025-08-04", "Flat #": "12", "Resident": "Sian Griffin", "Amount": 200, "Payment type": "Card", "RBS #": "856603511", "Lodgment #": "85660374", "Banking Report": "Banking Report - 85660374", "Site": "N/A" },
+                            { "Date": "2025-08-06", "Flat #": "3", "Resident": "Robin Flood-Powell", "Amount": 60, "Payment type": "Card", "RBS #": "856603512", "Lodgment #": "85660375", "Banking Report": "Banking Report - 85660375", "Site": "N/A" },
+                            { "Date": "2025-08-08", "Flat #": "8", "Resident": "Chloe Burgess", "Amount": 85, "Payment type": "Card", "RBS #": "856603513", "Lodgment #": "85660376", "Banking Report": "Banking Report - 85660376", "Site": "N/A" },
+                            { "Date": "2025-08-08", "Flat #": "19", "Resident": "Megan Williams", "Amount": 250, "Payment type": "Card", "RBS #": "856603514", "Lodgment #": "85660376", "Banking Report": "Banking Report - 85660376", "Site": "N/A" },
+                            { "Date": "2025-08-08", "Flat #": "12", "Resident": "Sian Griffin", "Amount": 50, "Payment type": "Card", "RBS #": "856603515", "Lodgment #": "85660376", "Banking Report": "Banking Report - 85660376", "Site": "N/A" },
+                            { "Date": "2025-08-08", "Flat #": "4", "Resident": "Alliah Beattie", "Amount": 100, "Payment type": "Card", "RBS #": "856603516", "Lodgment #": "85660376", "Banking Report": "Banking Report - 85660376", "Site": "N/A" },
+                            { "Date": "2025-08-08", "Flat #": "21", "Resident": "Shiralee Bailey", "Amount": 220, "Payment type": "Card", "RBS #": "856603517", "Lodgment #": "85660376", "Banking Report": "Banking Report - 85660376", "Site": "N/A" },
+                            { "Date": "2025-08-08", "Flat #": "5", "Resident": "Maddie Carter", "Amount": 230, "Payment type": "Card", "RBS #": "856603518", "Lodgment #": "85660376", "Banking Report": "Banking Report - 85660376", "Site": "N/A" },
+                            { "Date": "2025-08-08", "Flat #": "20", "Resident": "Bella Matthews", "Amount": 90, "Payment type": "Card", "RBS #": "856603519", "Lodgment #": "85660376", "Banking Report": "Banking Report - 85660376", "Site": "N/A" },
+                            { "Date": "2025-07-29", "Flat #": "18 Meadows Street", "Resident": "Mr & Mrs Ingrey", "Amount": 55, "Payment type": "Cheque", "RBS #": "856603520", "Lodgment #": "85660377", "Banking Report": "Banking Report - 85660377", "Site": "18 Meadows Street" },
+                            { "Date": "2025-08-14", "Flat #": "7", "Resident": "Alannah Andrews & Jordan Hill", "Amount": 120, "Payment type": "Card", "RBS #": "856603521", "Lodgment #": "85660378", "Banking Report": "Banking Report - 85660378", "Site": "N/A" },
+                            { "Date": "2025-08-15", "Flat #": "12", "Resident": "Sian Griffin", "Amount": 50, "Payment type": "Card", "RBS #": "856603522", "Lodgment #": "85660378", "Banking Report": "Banking Report - 85660378", "Site": "N/A" },
+                            { "Date": "2025-08-15", "Flat #": "18", "Resident": "Zoe Randall", "Amount": 170, "Payment type": "Card", "RBS #": "856603523", "Lodgment #": "85660378", "Banking Report": "Banking Report - 85660378", "Site": "N/A" },
+                            { "Date": "2025-08-15", "Flat #": "12A", "Resident": "Annie Flowers", "Amount": 210, "Payment type": "Card", "RBS #": "856603524", "Lodgment #": "85660378", "Banking Report": "Banking Report - 85660378", "Site": "N/A" },
+                            { "Date": "2025-08-17", "Flat #": "16", "Resident": "Maddison Piasco", "Amount": 210, "Payment type": "Card", "RBS #": "856603525", "Lodgment #": "85660378", "Banking Report": "Banking Report - 85660378", "Site": "N/A" },
+                            { "Date": "2025-08-19", "Flat #": "10", "Resident": "Georgina Guest", "Amount": 150, "Payment type": "Card", "RBS #": "856603526", "Lodgment #": "85660379", "Banking Report": "Banking Report - 85660379", "Site": "N/A" },
+                            { "Date": "2025-08-21", "Flat #": "6", "Resident": "Chanel Gunn", "Amount": 170, "Payment type": "Card", "RBS #": "856603527", "Lodgment #": "85660380", "Banking Report": "Banking Report - 85660380", "Site": "N/A" },
+                            { "Date": "2025-08-15", "Flat #": "12", "Resident": "Sian Griffin", "Amount": 50, "Payment type": "Card", "RBS #": "856603528", "Lodgment #": "85660380", "Banking Report": "Banking Report - 85660380", "Site": "N/A" },
+                            { "Date": "2025-08-20", "Flat #": "12", "Resident": "Sian Griffin", "Amount": 500, "Payment type": "Card", "RBS #": "856603529", "Lodgment #": "85660380", "Banking Report": "Banking Report - 85660380", "Site": "N/A" },
+                            { "Date": "2025-08-15", "Flat #": "12A", "Resident": "Annie Flowers", "Amount": 210, "Payment type": "Card", "RBS #": "856603530", "Lodgment #": "85660380", "Banking Report": "Banking Report - 85660380", "Site": "N/A" },
+                            { "Date": "2025-08-16", "Flat #": "16", "Resident": "Maddison Piasco", "Amount": 210, "Payment type": "Card", "RBS #": "856603531", "Lodgment #": "85660380", "Banking Report": "Banking Report - 85660380", "Site": "N/A" },
+                            { "Date": "2025-08-15", "Flat #": "18", "Resident": "Zoe Randall Eldridge", "Amount": 170, "Payment type": "Card", "RBS #": "856603532", "Lodgment #": "85660380", "Banking Report": "Banking Report - 85660380", "Site": "N/A" },
+                            { "Date": "2025-08-24", "Flat #": "20", "Resident": "Bella Matthews", "Amount": 90, "Payment type": "Card", "RBS #": "856603533", "Lodgment #": "85660380", "Banking Report": "Banking Report - 85660380", "Site": "N/A" },
+                            { "Date": "2025-08-27", "Flat #": "4", "Resident": "Alliah Beattie", "Amount": 100, "Payment type": "Card", "RBS #": "856603534", "Lodgment #": "85660381", "Banking Report": "Banking Report - 85660381", "Site": "N/A" },
+                            { "Date": "2025-09-01", "Flat #": "8", "Resident": "Chloe Burgess", "Amount": 237, "Payment type": "Card", "RBS #": "856603535", "Lodgment #": "85660381", "Banking Report": "Banking Report - 85660381", "Site": "N/A" },
+                            { "Date": "2025-09-01", "Flat #": "1", "Resident": "Deborah Ide", "Amount": 50, "Payment type": "Cash", "RBS #": "856603536", "Lodgment #": "85660381", "Banking Report": "Banking Report - 85660381", "Site": "N/A" },
+                            { "Date": "2025-09-01", "Flat #": "3", "Resident": "Robin Flood-Powell", "Amount": 160, "Payment type": "Card", "RBS #": "856603537", "Lodgment #": "85660382", "Banking Report": "Banking Report - 85660382", "Site": "N/A" },
+                            { "Date": "2025-08-08", "Flat #": "126 Lower Derby Road", "Resident": "Rebecca Spooner", "Amount": 350, "Payment type": "Card", "RBS #": "871500014", "Lodgment #": "871500008", "Banking Report": "Banking Report - 871500008", "Site": "126 Lower Derby Road" },
+                            { "Date": "2025-08-08", "Flat #": "34 Copperfield House", "Resident": "Emma Ryan", "Amount": 80, "Payment type": "Card", "RBS #": "871500015", "Lodgment #": "871500008", "Banking Report": "Banking Report - 871500008", "Site": "34 Copperfield House" },
+                            { "Date": "2025-08-11", "Flat #": "2", "Resident": "Kimberley Vincent", "Amount": 75, "Payment type": "Bank Transfer", "RBS #": "BACS", "Lodgment #": "", "Banking Report": "", "Site": "N/A" },
+                            { "Date": "2025-08-18", "Flat #": "2", "Resident": "Kimberley Vincent", "Amount": 75, "Payment type": "Bank Transfer", "RBS #": "BACS", "Lodgment #": "", "Banking Report": "", "Site": "N/A" },
+                            { "Date": "2025-08-21", "Flat #": "2", "Resident": "Kimberley Vincent", "Amount": 75, "Payment type": "Bank Transfer", "RBS #": "BACS", "Lodgment #": "", "Banking Report": "", "Site": "N/A" },
+                            { "Date": "2025-08-26", "Flat #": "15", "Resident": "James Cowlishaw", "Amount": 300, "Payment type": "Bank Transfer", "RBS #": "BACS", "Lodgment #": "", "Banking Report": "", "Site": "N/A" }
+                        ];
+                    }
+    
+                    if (savedPettyCashData) {
+                        pettyCashData = JSON.parse(savedPettyCashData);
+                    } else {
+                         pettyCashData = [
+                            { "Date": "2025-09-10", "Category": "Office", "Description": "A4 Paper", "Amount": 15, "Site": "Main Office", "Reference #": "PC-001" },
+                            { "Date": "2025-09-11", "Category": "Travel", "Description": "Bus Fare to meeting", "Amount": 5, "Site": "Main Office", "Reference #": "PC-002" },
+                            { "Date": "2025-09-12", "Category": "Maintenance", "Description": "Replace light bulb", "Amount": 2.50, "Site": "Site A", "Reference #": "PC-003" },
+                            { "Date": "2025-09-12", "Category": "Office", "Description": "Ink Cartridge", "Amount": 35, "Site": "Main Office", "Reference #": "PC-004" },
+                            { "Date": "2025-09-13", "Category": "Supplies", "Description": "Cleaning Supplies", "Amount": 10.75, "Site": "Site B", "Reference #": "PC-005" }
+                        ];
+                    }
+
+                    if (savedChequePaymentsData) {
+                        chequePaymentsData = JSON.parse(savedChequePaymentsData);
+                    } else {
+                        chequePaymentsData = [
+                            { "Date": "2025-09-01", "Cheque #": "000101", "Payee": "John Doe", "Amount": 150.00, "Description": "Plumbing repairs" },
+                            { "Date": "2025-09-05", "Cheque #": "000102", "Payee": "Jane Smith", "Amount": 225.50, "Description": "Electrical work" },
+                            { "Date": "2025-09-10", "Cheque #": "000103", "Payee": "ABC Supplies", "Amount": 75.25, "Description": "Office supplies" }
+                        ];
+                    }
+                } catch (e) {
+                    alert("Your browser is preventing the data from being saved locally. To fix this, you can try running a local web server (e.g., using Python) or uploading the file to a web server.");
+                }
+            } else {
+                alert("Your browser does not support local storage, or it is disabled. Data will not be saved.");
+            }
+        }
+
+        function calculatePettyCashTotal() {
+            let total = 0;
+            for (const key in pettyCashDenominationCounts) {
+                total += pettyCashDenominationCounts[key] * denominations[key];
+            }
+            return parseFloat(total.toFixed(2));
+        }
+
+        function updateDenominationDisplay() {
+            for (const key in denominations) {
+                const input = document.getElementById(key);
+                if (input) {
+                    input.value = pettyCashDenominationCounts[key] || 0;
+                }
+            }
+            document.getElementById('pettyCashDenominationTotal').textContent = `£${calculatePettyCashTotal().toFixed(2)}`;
+        }
+
+        function handleDenominationInput(event) {
+            const denominationId = event.target.id;
+            const count = parseInt(event.target.value) || 0;
+            pettyCashDenominationCounts[denominationId] = count;
+            saveData();
+            updateDenominationDisplay();
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light-theme');
+            const isLightTheme = document.body.classList.contains('light-theme');
+            if (isLocalStorageAvailable()) {
+                localStorage.setItem('theme', isLightTheme ? 'light' : 'dark');
+            }
+        }
+
+        function applySavedTheme() {
+            if (isLocalStorageAvailable()) {
+                const savedTheme = localStorage.getItem('theme');
+                if (savedTheme === 'light') {
+                    document.body.classList.add('light-theme');
+                }
+            }
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.getElementById(tabId).classList.add('active');
+            
+            document.querySelectorAll('.sidebar-menu-item').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`.sidebar-menu-item[data-tab="${tabId}"]`).classList.add('active');
+
+            activeTab = tabId;
+            renderAll();
+        }
+
+        function populateFiltersAndDatalists() {
+            const data = activeTab === 'serviceCharge' ? serviceChargeData : activeTab === 'pettyCash' ? pettyCashData : chequePaymentsData;
+            
+            // Service Charge Filters
+            if (activeTab === 'serviceCharge') {
+                const allPaymentTypes = [...new Set(data.map(item => item['Payment type']))].concat(paymentTypeOptions);
+                const uniquePaymentTypes = [...new Set(allPaymentTypes)].filter(type => type !== null && type !== undefined && type.trim() !== '').sort();
+                const flats = [...new Set(data.map(item => item['Flat #']))].sort();
+                const residents = [...new Set(data.map(item => item['Resident']))].sort();
+
+                const filterPaymentType = document.getElementById('serviceChargeFilterPaymentType');
+                filterPaymentType.innerHTML = `<option value="all">All Payment Types</option>`;
+                uniquePaymentTypes.forEach(type => {
+                    const option = document.createElement('option');
+                    option.value = type;
+                    option.textContent = type;
+                    filterPaymentType.appendChild(option);
+                });
+
+                const filterFlat = document.getElementById('serviceChargeFilterFlat');
+                const flatsDatalist = document.getElementById('flats');
+                filterFlat.innerHTML = `<option value="all">All Flats</option>`;
+                if (flatsDatalist) flatsDatalist.innerHTML = '';
+                flats.forEach(flat => {
+                    if (flat) {
+                        const option = document.createElement('option');
+                        option.value = flat;
+                        option.textContent = flat;
+                        filterFlat.appendChild(option);
+                        if (flatsDatalist) flatsDatalist.appendChild(option.cloneNode(true));
+                    }
+                });
+
+                const filterResident = document.getElementById('serviceChargeFilterResident');
+                const residentsDatalist = document.getElementById('residents');
+                filterResident.innerHTML = `<option value="all">All Residents</option>`;
+                if (residentsDatalist) residentsDatalist.innerHTML = '';
+                residents.forEach(resident => {
+                    if (resident) {
+                        const option = document.createElement('option');
+                        option.value = resident;
+                        option.textContent = resident;
+                        filterResident.appendChild(option);
+                        if (residentsDatalist) residentsDatalist.appendChild(option.cloneNode(true));
+                    }
+                });
+            } else if (activeTab === 'pettyCash') {
+                 // Petty Cash Filters
+                const allExpenseTypes = [...new Set(data.map(item => item['Category']))].concat(expenseTypeOptions);
+                const uniqueExpenseTypes = [...new Set(allExpenseTypes)].filter(type => type !== null && type !== undefined && type.trim() !== '').sort();
+                const sites = [...new Set(data.map(item => item['Site']))].sort();
+
+                const filterCategory = document.getElementById('pettyCashFilterCategory');
+                filterCategory.innerHTML = `<option value="all">All Categories</option>`;
+                uniqueExpenseTypes.forEach(type => {
+                    const option = document.createElement('option');
+                    option.value = type;
+                    option.textContent = type;
+                    filterCategory.appendChild(option);
+                });
+
+                const filterSite = document.getElementById('pettyCashFilterSite');
+                const sitesDatalist = document.getElementById('sites');
+                filterSite.innerHTML = `<option value="all">All Sites</option>`;
+                if (sitesDatalist) sitesDatalist.innerHTML = '';
+                sites.forEach(site => {
+                    if (site) {
+                        const option = document.createElement('option');
+                        option.value = site;
+                        option.textContent = site;
+                        filterSite.appendChild(option);
+                        if (sitesDatalist) sitesDatalist.appendChild(option.cloneNode(true));
+                    }
+                });
+            }
+        }
+
+        function getCombinedData() {
+            const combinedData = [];
+
+            // Add service charge payments
+            serviceChargeData.forEach(item => {
+                combinedData.push({
+                    Type: "Service Charge",
+                    Date: item.Date,
+                    Description: `Flat #${item['Flat #']} - ${item.Resident} (${item['Payment type']})`,
+                    Amount: item.Amount
+                });
+            });
+
+            // Add petty cash payments
+            pettyCashData.forEach(item => {
+                combinedData.push({
+                    Type: "Petty Cash",
+                    Date: item.Date,
+                    Description: `${item.Description} (${item.Category})`,
+                    Amount: item.Amount
+                });
+            });
+
+            // Add cheque payments
+            chequePaymentsData.forEach(item => {
+                combinedData.push({
+                    Type: "Cheque Payment",
+                    Date: item.Date,
+                    Description: `${item['Cheque #']} - ${item.Payee}`,
+                    Amount: item.Amount
+                });
+            });
+
+            return combinedData;
+        }
+
+        function getFilteredAndSortedData() {
+            let data = [];
+            if (activeTab === 'combinedPayments') {
+                data = getCombinedData();
+            } else {
+                data = activeTab === 'serviceCharge' ? serviceChargeData : activeTab === 'pettyCash' ? pettyCashData : chequePaymentsData;
+            }
+            
+            let filteredData = [...data];
+            
+            const searchInput = document.getElementById(`${activeTab}SearchInput`);
+            const startDateInput = document.getElementById(`${activeTab}StartDate`);
+            const endDateInput = document.getElementById(`${activeTab}EndDate`);
+
+            const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
+            const startDate = startDateInput && startDateInput.value ? new Date(startDateInput.value) : null;
+            const endDate = endDateInput && endDateInput.value ? new Date(endDateInput.value) : null;
+
+            // Apply specific filters
+            if (activeTab === 'serviceCharge') {
+                const filterType = document.getElementById('serviceChargeFilterPaymentType').value;
+                const filterRes = document.getElementById('serviceChargeFilterResident').value;
+                const filterFlt = document.getElementById('serviceChargeFilterFlat').value;
+                
+                if (searchTerm) {
+                    filteredData = filteredData.filter(item => {
+                        const flat = item['Flat #'] ? item['Flat #'].toLowerCase() : '';
+                        const resident = item.Resident ? item.Resident.toLowerCase() : '';
+                        return flat.includes(searchTerm) || resident.includes(searchTerm);
+                    });
+                }
+                if (filterType !== 'all') {
+                    filteredData = filteredData.filter(item => item['Payment type'] === filterType);
+                }
+                if (filterRes !== 'all') {
+                    filteredData = filteredData.filter(item => item.Resident === filterRes);
+                }
+                if (filterFlt !== 'all') {
+                    filteredData = filteredData.filter(item => item['Flat #'] === filterFlt);
+                }
+            } else if (activeTab === 'pettyCash') {
+                 const filterCategory = document.getElementById('pettyCashFilterCategory').value;
+                const filterSite = document.getElementById('pettyCashFilterSite').value;
+                if (searchTerm) {
+                    filteredData = filteredData.filter(item => {
+                        const description = item.Description ? item.Description.toLowerCase() : '';
+                        const category = item.Category ? item.Category.toLowerCase() : '';
+                        const site = item.Site ? item.Site.toLowerCase() : '';
+                        const reference = item['Reference #'] ? item['Reference #'].toLowerCase() : '';
+                        return description.includes(searchTerm) || category.includes(searchTerm) || site.includes(searchTerm) || reference.includes(searchTerm);
+                    });
+                }
+                if (filterCategory !== 'all') {
+                    filteredData = filteredData.filter(item => item.Category === filterCategory);
+                }
+                if (filterSite !== 'all') {
+                    filteredData = filteredData.filter(item => item.Site === filterSite);
+                }
+            } else if (activeTab === 'chequePayments') {
+                if (searchTerm) {
+                    filteredData = filteredData.filter(item => {
+                        const chequeNumber = item['Cheque #'] ? item['Cheque #'].toLowerCase() : '';
+                        const payee = item.Payee ? item.Payee.toLowerCase() : '';
+                        const description = item.Description ? item.Description.toLowerCase() : '';
+                        return chequeNumber.includes(searchTerm) || payee.includes(searchTerm) || description.includes(searchTerm);
+                    });
+                }
+            } else if (activeTab === 'combinedPayments') {
+                if (searchTerm) {
+                    filteredData = filteredData.filter(item => {
+                        const type = item.Type ? item.Type.toLowerCase() : '';
+                        const description = item.Description ? item.Description.toLowerCase() : '';
+                        return type.includes(searchTerm) || description.includes(searchTerm);
+                    });
+                }
+            }
+
+            // Apply date range filter
+            if (startDate) {
+                filteredData = filteredData.filter(item => new Date(item.Date) >= startDate);
+            }
+            if (endDate) {
+                filteredData = filteredData.filter(item => new Date(item.Date) <= endDate);
+            }
+
+            // Apply sorting
+            const sortField = currentFields[activeTab].find(f => f.name === currentSortColumn[activeTab]);
+            if (sortField) {
+                filteredData.sort((a, b) => {
+                    let valA = a[currentSortColumn[activeTab]];
+                    let valB = b[currentSortColumn[activeTab]];
+
+                    if (sortField.type === 'number' || (sortField.name === 'Amount')) {
+                        valA = parseFloat(valA);
+                        valB = parseFloat(valB);
+                    } else if (sortField.type === 'date' || sortField.name === 'Date') {
+                        valA = new Date(valA);
+                        valB = new Date(valB);
+                    }
+
+                    if (currentSortDirection[activeTab] === 'asc') {
+                        return valA > valB ? 1 : -1;
+                    } else {
+                        return valA < valB ? 1 : -1;
+                    }
+                });
+            }
+
+            return filteredData;
+        }
+
+        function updateActiveFiltersDisplay() {
+            const activeFiltersP = document.getElementById(`${activeTab}ActiveFilters`);
+            const searchInput = document.getElementById(`${activeTab}SearchInput`);
+            const startDateInput = document.getElementById(`${activeTab}StartDate`);
+            const endDateInput = document.getElementById(`${activeTab}EndDate`);
+            const filters = [];
+            
+            const searchTerm = searchInput ? searchInput.value : '';
+            const startDate = startDateInput ? startDateInput.value : '';
+            const endDate = endDateInput ? endDateInput.value : '';
+
+            if (searchTerm) {
+                filters.push(`Search: "${searchTerm}"`);
+            }
+            if (activeTab === 'serviceCharge') {
+                const filterType = document.getElementById('serviceChargeFilterPaymentType').value;
+                const filterRes = document.getElementById('serviceChargeFilterResident').value;
+                const filterFlt = document.getElementById('serviceChargeFilterFlat').value;
+                if (filterType !== 'all') filters.push(`Payment Type: ${filterType}`);
+                if (filterRes !== 'all') filters.push(`Resident: ${filterRes}`);
+                if (filterFlt !== 'all') filters.push(`Flat: ${filterFlt}`);
+            } else if (activeTab === 'pettyCash') {
+                const filterCategory = document.getElementById('pettyCashFilterCategory').value;
+                const filterSite = document.getElementById('pettyCashFilterSite').value;
+                if (filterCategory !== 'all') filters.push(`Category: ${filterCategory}`);
+                if (filterSite !== 'all') filters.push(`Site: ${filterSite}`);
+            }
+            if (startDate && endDate) {
+                filters.push(`Date Range: ${startDate} to ${endDate}`);
+            } else if (startDate) {
+                filters.push(`Date From: ${startDate}`);
+            } else if (endDate) {
+                filters.push(`Date To: ${endDate}`);
+            }
+
+            if (filters.length > 0) {
+                activeFiltersP.textContent = `Active Filters: ${filters.join(' | ')}`;
+            } else {
+                activeFiltersP.textContent = '';
+            }
+        }
+
+        function updatePaginationControls(filteredData) {
+            const itemsPerPageSelect = document.getElementById(`${activeTab}ItemsPerPage`);
+            const prevBtn = document.getElementById(`${activeTab}PrevBtn`);
+            const nextBtn = document.getElementById(`${activeTab}NextBtn`);
+            const pageInfoSpan = document.getElementById(`${activeTab}PageInfo`);
+
+            const itemsPerPage = parseInt(itemsPerPageSelect.value);
+            const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+            pageInfoSpan.textContent = `Page ${currentPage[activeTab] || 1} of ${totalPages || 1}`;
+            prevBtn.disabled = (currentPage[activeTab] || 1) === 1;
+            nextBtn.disabled = (currentPage[activeTab] || 1) === totalPages || totalPages === 0;
+        }
+
+        function renderTable() {
+            const data = getFilteredAndSortedData();
+            const itemsPerPage = parseInt(document.getElementById(`${activeTab}ItemsPerPage`).value);
+            const startIndex = ((currentPage[activeTab] || 1) - 1) * itemsPerPage;
+            const endIndex = startIndex + itemsPerPage;
+            const dataToDisplay = data.slice(startIndex, endIndex);
+
+            const tableHeaders = document.getElementById(`${activeTab}TableHeaders`);
+            const tableBody = document.getElementById(`${activeTab}TableBody`);
+
+            // Render Table Headers
+            tableHeaders.innerHTML = '';
+            currentFields[activeTab].forEach(field => {
+                const th = document.createElement('th');
+                th.textContent = field.name;
+                th.setAttribute('data-column', field.name);
+                if (field.sortable) {
+                    th.style.cursor = 'pointer';
+                } else {
+                    th.style.cursor = 'default';
+                }
+                tableHeaders.appendChild(th);
+            });
+            if (activeTab !== 'combinedPayments') {
+                const actionTh = document.createElement('th');
+                actionTh.textContent = "Actions";
+                tableHeaders.appendChild(actionTh);
+            }
+
+            // Render Table Body
+            tableBody.innerHTML = '';
+            if (dataToDisplay.length === 0) {
+                const noResultsRow = document.createElement('tr');
+                noResultsRow.innerHTML = `<td colspan="${currentFields[activeTab].length + (activeTab === 'combinedPayments' ? 0 : 1)}" style="text-align: center;">No results found.</td>`;
+                tableBody.appendChild(noResultsRow);
+            } else {
+                dataToDisplay.forEach(item => {
+                    const originalIndex = (activeTab === 'serviceCharge' ? serviceChargeData : activeTab === 'pettyCash' ? pettyCashData : chequePaymentsData).indexOf(item);
+                    const row = document.createElement('tr');
+                    let rowHtml = '';
+                    currentFields[activeTab].forEach(field => {
+                        const value = item[field.name];
+                        if (field.type === 'number' || field.name === 'Amount') {
+                            rowHtml += `<td>£${(value || 0).toFixed(2)}</td>`;
+                        } else {
+                            rowHtml += `<td>${value || ''}</td>`;
+                        }
+                    });
+                    if (activeTab !== 'combinedPayments') {
+                        rowHtml += `
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="edit-btn" data-index="${originalIndex}">Edit</button>
+                                    <button class="delete-btn" data-index="${originalIndex}">Delete</button>
+                                </div>
+                            </td>
+                        `;
+                    }
+                    row.innerHTML = rowHtml;
+                    tableBody.appendChild(row);
+                });
+            }
+            updatePaginationControls(data);
+        }
+
+        function renderForm() {
+            const form = document.getElementById(`add${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}Form`);
+            if (!form) return;
+            form.innerHTML = '';
+            
+            // Datalists for Service Charge and Petty Cash
+            if (activeTab === 'serviceCharge') {
+                const flatsDatalist = document.createElement('datalist');
+                flatsDatalist.id = 'flats';
+                form.appendChild(flatsDatalist);
+                const residentsDatalist = document.createElement('datalist');
+                residentsDatalist.id = 'residents';
+                form.appendChild(residentsDatalist);
+            } else if (activeTab === 'pettyCash') {
+                const sitesDatalist = document.createElement('datalist');
+                sitesDatalist.id = 'sites';
+                form.appendChild(sitesDatalist);
+            }
+
+            currentFields[activeTab].forEach(field => {
+                let inputHtml = '';
+                const baseAttributes = `id="${field.id}" placeholder="${field.placeholder || field.name}" ${field.required ? 'required' : ''} ${field.list ? `list="${field.list}"` : ''} ${field.min ? `min="${field.min}"` : ''}`;
+                
+                if (field.type === 'select') {
+                    let optionsHtml = `<option value="" disabled selected>Select ${field.name}</option>`;
+                    const optionsArray = activeTab === 'serviceCharge' ? paymentTypeOptions : expenseTypeOptions;
+                    optionsArray.forEach(opt => {
+                        optionsHtml += `<option value="${opt}">${opt}</option>`;
+                    });
+                    inputHtml = `<select ${baseAttributes}>${optionsHtml}</select>`;
+                } else {
+                    inputHtml = `<input type="${field.type}" ${baseAttributes}>`;
+                }
+                form.innerHTML += inputHtml;
+            });
+
+            form.innerHTML += `
+                <div class="form-buttons">
+                    <button type="submit" id="formSubmitBtn">Add Payment</button>
+                    <button type="button" id="clearFormBtn" class="clear-btn">Clear Form</button>
+                </div>
+            `;
+            
+            const formSubmitBtn = document.getElementById('formSubmitBtn');
+            const clearFormBtn = document.getElementById('clearFormBtn');
+
+            form.addEventListener('submit', (event) => handleFormSubmit(event, formSubmitBtn));
+            clearFormBtn.addEventListener('click', () => {
+                form.reset();
+                form.dataset.editingIndex = -1;
+                formSubmitBtn.textContent = 'Add Payment';
+            });
+        }
+
+        function renderSummaries(filteredData) {
+            const summaryContainer = document.getElementById(`${activeTab}TotalsSummary`);
+            if (!summaryContainer) return;
+            let summaryHtml = '';
+            
+            const totalSpent = filteredData.reduce((sum, item) => sum + (item.Amount || 0), 0);
+            
+            if (activeTab === 'combinedPayments') {
+                summaryHtml += `<p><strong>TOTAL (ALL PAYMENTS):</strong> £${totalSpent.toFixed(2)}</p>`;
+            } else if (activeTab === 'pettyCash') {
+                const currentBalance = calculatePettyCashTotal();
+                summaryHtml += `<p><strong>Current Petty Cash Balance:</strong> £${currentBalance.toFixed(2)}</p>`;
+                summaryHtml += `<p><strong>Total Spent:</strong> £${totalSpent.toFixed(2)}</p>`;
+                
+                // Category Summary
+                const categorySummary = document.getElementById('pettyCashCategorySummary');
+                const categoryTotals = filteredData.reduce((acc, current) => {
+                    const category = current.Category;
+                    acc[category] = (acc[category] || 0) + (current.Amount || 0);
+                    return acc;
+                }, {});
+                let categoryHtml = '<table><tr><th>Category</th><th>Total Spent (£)</th></tr>';
+                const sortedCategories = Object.keys(categoryTotals).sort();
+                sortedCategories.forEach(category => {
+                    categoryHtml += `<tr><td>${category}</td><td>£${categoryTotals[category].toFixed(2)}</td></tr>`;
+                });
+                categoryHtml += '</table>';
+                categorySummary.innerHTML = categoryHtml;
+
+                // Site Summary
+                const siteSummary = document.getElementById('pettyCashSiteSummary');
+                const siteTotals = filteredData.reduce((acc, current) => {
+                    const site = current.Site;
+                    if (site) {
+                        acc[site] = (acc[site] || 0) + (current.Amount || 0);
+                    }
+                    return acc;
+                }, {});
+                let siteHtml = '<table><tr><th>Site</th><th>Total Spent (£)</th></tr>';
+                const sortedSites = Object.keys(siteTotals).sort();
+                sortedSites.forEach(site => {
+                    siteHtml += `<tr><td>${site}</td><td>£${siteTotals[site].toFixed(2)}</td></tr>`;
+                });
+                siteHtml += '</table>';
+                siteSummary.innerHTML = siteHtml;
+
+            } else if (activeTab === 'serviceCharge') {
+                if (filteredData.length > 0) {
+                    const dates = filteredData.map(item => item.Date).filter(date => date).sort();
+                    if (dates.length > 0) {
+                        const firstDate = dates[0];
+                        const lastDate = dates[dates.length - 1];
+                        summaryHtml += `<p><strong>Payments from:</strong> ${firstDate} to ${lastDate}</p>`;
+                    }
+                }
+                const totals = filteredData.reduce((acc, current) => {
+                    const type = current['Payment type'];
+                    acc[type] = (acc[type] || 0) + (current.Amount || 0);
+                    acc.totalAll = (acc.totalAll || 0) + (current.Amount || 0);
+                    return acc;
+                }, {});
+                for (const type in totals) {
+                    if (type !== 'totalAll') {
+                        summaryHtml += `<p><strong>Total ${type}:</strong> £${totals[type]}</p>`;
+                    }
+                }
+                summaryHtml += `<p><strong>TOTAL (ALL):</strong> £${(totals.totalAll || 0).toFixed(2)}</p>`;
+                
+                // Resident Summary
+                const residentSummary = document.getElementById('serviceChargeResidentSummary');
+                const residentTotals = filteredData.reduce((acc, current) => {
+                    acc[current.Resident] = (acc[current.Resident] || 0) + (current.Amount || 0);
+                    return acc;
+                }, {});
+                let residentHtml = '<table><tr><th>Resident</th><th>Total Paid (£)</th></tr>';
+                const sortedResidents = Object.keys(residentTotals).sort();
+                sortedResidents.forEach(resident => {
+                    residentHtml += `<tr><td>${resident}</td><td>£${residentTotals[resident].toFixed(2)}</td></tr>`;
+                });
+                residentHtml += '</table>';
+                residentSummary.innerHTML = residentHtml;
+
+                // Flat Summary
+                const flatSummary = document.getElementById('serviceChargeFlatSummary');
+                const flatTotals = filteredData.reduce((acc, current) => {
+                    acc[current['Flat #']] = (acc[current['Flat #']] || 0) + (current.Amount || 0);
+                    return acc;
+                }, {});
+                let flatHtml = '<table><tr><th>Flat #</th><th>Total Paid (£)</th></tr>';
+                const sortedFlats = Object.keys(flatTotals).sort();
+                sortedFlats.forEach(flat => {
+                    flatHtml += `<tr><td>${flat}</td><td>£${flatTotals[flat].toFixed(2)}</td></tr>`;
+                });
+                flatHtml += '</table>';
+                flatSummary.innerHTML = flatHtml;
+            } else if (activeTab === 'chequePayments') {
+                summaryHtml += `<p><strong>Total Cheque Payments:</strong> £${totalSpent.toFixed(2)}</p>`;
+            }
+
+            summaryContainer.innerHTML = summaryHtml;
+        }
+
+        function convertToCSV(data) {
+            if (data.length === 0) return '';
+            const header = Object.keys(data[0]).join(',');
+            const rows = data.map(row => Object.values(row).map(value => {
+                return `"${(value || '').toString().replace(/"/g, '""')}"`;
+            }).join(','));
+            return [header, ...rows].join('\n');
+        }
+
+        function handleImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                const lines = text.split('\n').filter(line => line.trim() !== '');
+                if (lines.length <= 1) {
+                    alert('The imported file is empty or has no data.');
+                    return;
+                }
+
+                const importChoice = prompt("Type 'append' to add new data or 'replace' to overwrite all existing data.");
+                if (importChoice === null || (importChoice.toLowerCase() !== 'append' && importChoice.toLowerCase() !== 'replace')) {
+                    alert('Import cancelled. Please choose either "append" or "replace".');
+                    return;
+                }
+
+                const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
+                const newRecords = lines.slice(1).map(line => {
+                    const values = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(v => v.trim().replace(/"/g, ''));
+                    let record = {};
+                    headers.forEach((header, i) => {
+                        let value = values[i];
+                        if (header === 'Amount') {
+                            value = parseFloat(value);
+                        }
+                        record[header] = value;
+                    });
+                    return record;
+                });
+                
+                let currentData = activeTab === 'serviceCharge' ? serviceChargeData : activeTab === 'pettyCash' ? pettyCashData : chequePaymentsData;
+                
+                if (importChoice.toLowerCase() === 'replace') {
+                    currentData = newRecords;
+                } else {
+                    currentData = currentData.concat(newRecords);
+                }
+
+                if (activeTab === 'serviceCharge') {
+                    serviceChargeData = currentData;
+                } else if (activeTab === 'pettyCash') {
+                    pettyCashData = currentData;
+                } else {
+                    chequePaymentsData = currentData;
+                }
+
+                saveData();
+                renderAll();
+                alert(`Successfully imported ${newRecords.length} records.`);
+            };
+            reader.readAsText(file);
+        }
+
+        function exportToPdf() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('landscape');
+            const table = document.querySelector(`#${activeTab} .tab-content table`);
+
+            const headers = currentFields[activeTab].map(f => f.name);
+
+            doc.autoTable({
+                html: table,
+                startY: 20,
+                theme: 'striped',
+                headStyles: { fillColor: [55, 0, 179] },
+                styles: { fontSize: 8, cellPadding: 2 },
+                columns: headers.map(h => ({ header: h })),
+                didDrawPage: function(data) {
+                    doc.text(`${activeTab === 'serviceCharge' ? 'Service Charge' : activeTab === 'pettyCash' ? 'Petty Cash' : activeTab === 'chequePayments' ? 'Cheque Payments' : 'All Payments'} Report`, data.settings.margin.left, 15);
+                }
+            });
+            doc.save(`${activeTab === 'serviceCharge' ? 'service_charge' : activeTab === 'pettyCash' ? 'petty_cash' : activeTab === 'chequePayments' ? 'cheque_payments' : 'all_payments'}_report.pdf`);
+        }
+
+        function showDenominationModal() {
+            const modal = document.getElementById('denominationModal');
+            const modalDenominations = document.getElementById('modalDenominations');
+            modalDenominations.innerHTML = '';
+            
+            for (const key in denominations) {
+                const item = document.createElement('div');
+                item.classList.add('denomination-item');
+                item.innerHTML = `
+                    <label for="modal-${key}">${key.startsWith('d') ? '£' + denominations[key] : denominations[key] * 100 + 'p'}</label>
+                    <input type="number" id="modal-${key}" min="0" value="0">
+                `;
+                modalDenominations.appendChild(item);
+            }
+            
+            modal.style.display = 'block';
+        }
+
+        function handleFormSubmit(event, formSubmitBtn) {
+            event.preventDefault();
+            
+            const newData = {};
+            currentFields[activeTab].forEach(field => {
+                const inputElement = document.getElementById(field.id);
+                let value = inputElement.value;
+                if (field.type === 'number') {
+                    value = parseFloat(value);
+                }
+                newData[field.name] = value;
+            });
+            
+            newItem = newData; // Store the new item temporarily
+            const editingIndex = event.target.dataset.editingIndex;
+
+            if (editingIndex && editingIndex !== '-1') {
+                // Handle edit
+                let currentData = activeTab === 'serviceCharge' ? serviceChargeData : activeTab === 'pettyCash' ? pettyCashData : chequePaymentsData;
+                currentData[editingIndex] = newData;
+                if (activeTab === 'serviceCharge') {
+                    serviceChargeData = currentData;
+                } else if (activeTab === 'pettyCash') {
+                    pettyCashData = currentData;
+                } else {
+                    chequePaymentsData = currentData;
+                }
+                saveData();
+                renderAll();
+                event.target.dataset.editingIndex = -1;
+                formSubmitBtn.textContent = 'Add Payment';
+                event.target.reset();
+            } else {
+                // Handle new entry
+                if (activeTab === 'pettyCash') {
+                    showDenominationModal();
+                } else if (activeTab === 'serviceCharge') {
+                    serviceChargeData.push(newData);
+                    saveData();
+                    renderAll();
+                    event.target.reset();
+                } else if (activeTab === 'chequePayments') {
+                    chequePaymentsData.push(newData);
+                    saveData();
+                    renderAll();
+                    event.target.reset();
+                }
+            }
+        }
+        
+        document.getElementById('confirmDeductionBtn').addEventListener('click', () => {
+            let totalDeducted = 0;
+            let denominationValid = true;
+            for (const key in denominations) {
+                const input = document.getElementById(`modal-${key}`);
+                const count = parseInt(input.value) || 0;
+                
+                if (count > pettyCashDenominationCounts[key]) {
+                    denominationValid = false;
+                    alert(`You cannot take out ${count} of ${key.startsWith('d') ? '£' + denominations[key] : denominations[key] * 100 + 'p'}. You only have ${pettyCashDenominationCounts[key]}.`);
+                    break;
+                }
+                totalDeducted += count * denominations[key];
+            }
+
+            if (!denominationValid) {
+                return;
+            }
+
+            if (Math.abs(totalDeducted - newItem.Amount) > 0.01) { // Floating point comparison
+                alert(`The amount you entered (£${newItem.Amount.toFixed(2)}) does not match the denominations you are taking out (£${totalDeducted.toFixed(2)}). Please adjust.`);
+                return;
+            }
+
+            // Deduct denominations from current count
+            for (const key in denominations) {
+                const input = document.getElementById(`modal-${key}`);
+                const count = parseInt(input.value) || 0;
+                pettyCashDenominationCounts[key] -= count;
+            }
+
+            pettyCashData.push(newItem);
+            saveData();
+            renderAll();
+            document.getElementById('denominationModal').style.display = 'none';
+            document.getElementById('addPettyCashForm').reset();
+        });
+
+        // Close modal when user clicks on X or outside the modal
+        document.querySelector('.close-btn').onclick = function() {
+            document.getElementById('denominationModal').style.display = 'none';
+        }
+        window.onclick = function(event) {
+            const modal = document.getElementById('denominationModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        function renderFieldManager() {
+            const manageSections = {
+                'serviceCharge': ['manageFieldsSection', 'managePaymentTypesSection'],
+                'pettyCash': ['managePettyCashFieldsSection', 'manageExpenseTypesSection'],
+                'chequePayments': ['manageChequeFieldsSection']
+            };
+            
+            // Hide all sections first
+            Object.values(manageSections).flat().forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            
+            // Show only the relevant sections for the active tab
+            if (manageSections[activeTab]) {
+                manageSections[activeTab].forEach(id => {
+                    document.getElementById(id).classList.remove('hidden');
+                });
+            }
+
+            // Render fields for the current tab
+            const fieldsContainer = document.getElementById(`${activeTab}FieldsContainer` || 'fieldsContainer');
+            if (fieldsContainer) {
+                fieldsContainer.innerHTML = '';
+                currentFields[activeTab].forEach(field => {
+                    const fieldRow = document.createElement('div');
+                    fieldRow.classList.add('field-row');
+                    fieldRow.innerHTML = `
+                        <input type="text" value="${field.name}" disabled>
+                        <button class="remove-field-btn" data-tab="${activeTab}" data-field-name="${field.name}">Remove</button>
+                    `;
+                    fieldsContainer.appendChild(fieldRow);
+                });
+            }
+
+            // Render payment/expense types if they exist for the tab
+            if (activeTab === 'serviceCharge') {
+                const paymentTypesContainer = document.getElementById('paymentTypesContainer');
+                paymentTypesContainer.innerHTML = '';
+                paymentTypeOptions.forEach(option => {
+                    const optionRow = document.createElement('div');
+                    optionRow.classList.add('option-row');
+                    optionRow.innerHTML = `
+                        <input type="text" value="${option}" disabled>
+                        <button class="remove-option-btn" data-option="${option}" data-type="payment">Remove</button>
+                    `;
+                    paymentTypesContainer.appendChild(optionRow);
+                });
+            } else if (activeTab === 'pettyCash') {
+                const expenseTypesContainer = document.getElementById('expenseTypesContainer');
+                expenseTypesContainer.innerHTML = '';
+                expenseTypeOptions.forEach(option => {
+                    const optionRow = document.createElement('div');
+                    optionRow.classList.add('option-row');
+                    optionRow.innerHTML = `
+                        <input type="text" value="${option}" disabled>
+                        <button class="remove-option-btn" data-option="${option}" data-type="expense">Remove</button>
+                    `;
+                    expenseTypesContainer.appendChild(optionRow);
+                });
+            }
+
+            // Attach event listeners after rendering
+            document.querySelectorAll('.remove-field-btn').forEach(button => {
+                button.addEventListener('click', (event) => {
+                    const fieldName = event.target.getAttribute('data-field-name');
+                    const tab = event.target.getAttribute('data-tab');
+                    const defaultFields = tab === 'serviceCharge' ? serviceChargeDefaultFields : tab === 'pettyCash' ? pettyCashDefaultFields : chequePaymentsDefaultFields;
+                    const defaultFieldNames = defaultFields.map(f => f.name);
+                    if (defaultFieldNames.includes(fieldName)) {
+                        alert("This is a default field and cannot be removed.");
+                        return;
+                    }
+                    if (confirm(`Are you sure you want to remove the field "${fieldName}"? This will delete all data for this field.`)) {
+                        removeField(fieldName, tab);
+                    }
+                });
+            });
+            document.querySelectorAll('.remove-option-btn').forEach(button => {
+                button.addEventListener('click', (event) => {
+                    const optionName = event.target.getAttribute('data-option');
+                    const type = event.target.getAttribute('data-type');
+                    if (confirm(`Are you sure you want to remove the option "${optionName}"?`)) {
+                        if (type === 'payment') {
+                            removePaymentTypeOption(optionName);
+                        } else {
+                            removeExpenseTypeOption(optionName);
+                        }
+                    }
+                });
+            });
+        }
+
+        function addField(tab) {
+            const fieldNameInput = document.getElementById(`new${tab.charAt(0).toUpperCase() + tab.slice(1)}FieldName`);
+            const fieldName = fieldNameInput.value.trim();
+            if (!fieldName) {
+                alert("Please enter a field name.");
+                return;
+            }
+            if (currentFields[tab].some(f => f.name.toLowerCase() === fieldName.toLowerCase())) {
+                alert("A field with this name already exists.");
+                return;
+            }
+
+            const newField = {
+                id: "input" + fieldName.replace(/[^a-zA-Z0-9]/g, ""),
+                name: fieldName,
+                type: "text",
+                placeholder: fieldName,
+                sortable: true
+            };
+            currentFields[tab].push(newField);
+            const data = tab === 'serviceCharge' ? serviceChargeData : tab === 'pettyCash' ? pettyCashData : chequePaymentsData;
+            data.forEach(item => item[fieldName] = '');
+            saveData();
+            fieldNameInput.value = '';
+            renderAll();
+            renderFieldManager();
+        }
+
+        function removeField(fieldName, tab) {
+            currentFields[tab] = currentFields[tab].filter(f => f.name !== fieldName);
+            const data = tab === 'serviceCharge' ? serviceChargeData : tab === 'pettyCash' ? pettyCashData : chequePaymentsData;
+            data.forEach(item => delete item[fieldName]);
+            saveData();
+            renderAll();
+            renderFieldManager();
+        }
+
+        function addPaymentTypeOption() {
+            const optionName = document.getElementById('newPaymentTypeOption').value.trim();
+            if (!optionName) {
+                alert("Please enter an option name.");
+                return;
+            }
+            if (paymentTypeOptions.includes(optionName)) {
+                alert("This option already exists.");
+                return;
+            }
+
+            paymentTypeOptions.push(optionName);
+            saveData();
+            document.getElementById('newPaymentTypeOption').value = '';
+            renderAll();
+            renderFieldManager();
+        }
+
+        function removePaymentTypeOption(optionName) {
+            paymentTypeOptions = paymentTypeOptions.filter(opt => opt !== optionName);
+            saveData();
+            renderAll();
+            renderFieldManager();
+        }
+
+        function addExpenseTypeOption() {
+            const optionName = document.getElementById('newExpenseTypeOption').value.trim();
+            if (!optionName) {
+                alert("Please enter an option name.");
+                return;
+            }
+            if (expenseTypeOptions.includes(optionName)) {
+                alert("This option already exists.");
+                return;
+            }
+
+            expenseTypeOptions.push(optionName);
+            saveData();
+            document.getElementById('newExpenseTypeOption').value = '';
+            renderAll();
+            renderFieldManager();
+        }
+
+        function removeExpenseTypeOption(optionName) {
+            expenseTypeOptions = expenseTypeOptions.filter(opt => opt !== optionName);
+            saveData();
+            renderAll();
+            renderFieldManager();
+        }
+
+        function debounce(func, delay) {
+            return function(...args) {
+                clearTimeout(debounceTimeout);
+                debounceTimeout = setTimeout(() => {
+                    func.apply(this, args);
+                }, delay);
+            };
+        }
+
+        // Event Listeners
+        document.querySelectorAll('.sidebar-menu-item').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const tabId = e.target.getAttribute('data-tab');
+                switchTab(tabId);
+            });
+        });
+
+        document.getElementById('menuToggleBtn').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.toggle('active');
+        });
+
+        document.getElementById('serviceChargeTableHeaders').addEventListener('click', (event) => {
+            const column = event.target.getAttribute('data-column');
+            const field = currentFields['serviceCharge'].find(f => f.name === column);
+            if (column && field && field.sortable) {
+                if (currentSortColumn['serviceCharge'] === column) {
+                    currentSortDirection['serviceCharge'] = currentSortDirection['serviceCharge'] === 'asc' ? 'desc' : 'asc';
+                } else {
+                    currentSortColumn['serviceCharge'] = column;
+                    currentSortDirection['serviceCharge'] = 'asc';
+                }
+                renderAll();
+            }
+        });
+
+        document.getElementById('pettyCashTableHeaders').addEventListener('click', (event) => {
+            const column = event.target.getAttribute('data-column');
+            const field = currentFields['pettyCash'].find(f => f.name === column);
+            if (column && field && field.sortable) {
+                if (currentSortColumn['pettyCash'] === column) {
+                    currentSortDirection['pettyCash'] = currentSortDirection['pettyCash'] === 'asc' ? 'desc' : 'asc';
+                } else {
+                    currentSortColumn['pettyCash'] = column;
+                    currentSortDirection['pettyCash'] = 'asc';
+                }
+                renderAll();
+            }
+        });
+
+        document.getElementById('chequePaymentsTableHeaders').addEventListener('click', (event) => {
+            const column = event.target.getAttribute('data-column');
+            const field = currentFields['chequePayments'].find(f => f.name === column);
+            if (column && field && field.sortable) {
+                if (currentSortColumn['chequePayments'] === column) {
+                    currentSortDirection['chequePayments'] = currentSortDirection['chequePayments'] === 'asc' ? 'desc' : 'asc';
+                } else {
+                    currentSortColumn['chequePayments'] = column;
+                    currentSortDirection['chequePayments'] = 'asc';
+                }
+                renderAll();
+            }
+        });
+
+        document.getElementById('combinedTableHeaders').addEventListener('click', (event) => {
+            const column = event.target.getAttribute('data-column');
+            const field = currentFields['combinedPayments'].find(f => f.name === column);
+            if (column && field && field.sortable) {
+                if (currentSortColumn['combinedPayments'] === column) {
+                    currentSortDirection['combinedPayments'] = currentSortDirection['combinedPayments'] === 'asc' ? 'desc' : 'asc';
+                } else {
+                    currentSortColumn['combinedPayments'] = column;
+                    currentSortDirection['combinedPayments'] = 'asc';
+                }
+                renderAll();
+            }
+        });
+
+        document.getElementById('serviceChargeTableBody').addEventListener('click', handleActionButtons);
+        document.getElementById('pettyCashTableBody').addEventListener('click', handleActionButtons);
+        document.getElementById('chequePaymentsTableBody').addEventListener('click', handleActionButtons);
+
+        function handleActionButtons(event) {
+            const currentData = activeTab === 'serviceCharge' ? serviceChargeData : activeTab === 'pettyCash' ? pettyCashData : chequePaymentsData;
+            const form = document.getElementById(`add${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}Form`);
+            
+            if (event.target.classList.contains('delete-btn')) {
+                if (confirm("Are you sure you want to delete this payment?")) {
+                    const index = event.target.getAttribute('data-index');
+                    if (activeTab === 'pettyCash') {
+                        // For petty cash, prompt user to add back denominations
+                        const amountToAddBack = currentData[index].Amount;
+                        const denominationsPrompt = prompt(`The deleted amount is £${amountToAddBack.toFixed(2)}. Please specify the denominations to add back (e.g., 'd50:1,d20:1').`);
+                        if (denominationsPrompt) {
+                             const pairs = denominationsPrompt.split(',');
+                             let totalAddedBack = 0;
+                             let validPairs = true;
+                             pairs.forEach(pair => {
+                                 const [key, value] = pair.split(':').map(s => s.trim());
+                                 if (denominations[key]) {
+                                     const count = parseInt(value);
+                                     if (!isNaN(count)) {
+                                         pettyCashDenominationCounts[key] += count;
+                                         totalAddedBack += count * denominations[key];
+                                     } else {
+                                         validPairs = false;
+                                     }
+                                 } else {
+                                     validPairs = false;
+                                 }
+                             });
+                             
+                             if (validPairs && Math.abs(totalAddedBack - amountToAddBack) > 0.01) {
+                                 alert(`The denominations you entered (£${totalAddedBack.toFixed(2)}) do not add up to the amount (£${amountToAddBack.toFixed(2)}). Deletion cancelled.`);
+                             } else if (validPairs) {
+                                  currentData.splice(index, 1);
+                                  saveData();
+                                  renderAll();
+                                  alert("Payment deleted and denominations restored.");
+                             } else {
+                                 alert("Invalid format. Please use 'd50:1,d20:1'. Deletion cancelled.");
+                             }
+                        } else {
+                            alert("Deletion cancelled.");
+                        }
+                    } else {
+                        currentData.splice(index, 1);
+                        saveData();
+                        renderAll();
+                    }
+                }
+            } else if (event.target.classList.contains('edit-btn')) {
+                const index = event.target.getAttribute('data-index');
+                form.dataset.editingIndex = index;
+                const item = currentData[index];
+                
+                currentFields[activeTab].forEach(field => {
+                    const inputElement = document.getElementById(field.id);
+                    if (inputElement) {
+                        inputElement.value = item[field.name];
+                    }
+                });
+                
+                const formSubmitBtn = document.getElementById('formSubmitBtn');
+                if (formSubmitBtn) {
+                    formSubmitBtn.textContent = 'Update Payment';
+                }
+            }
+        }
+
+        document.getElementById('serviceChargeSearchInput').addEventListener('input', debounce(() => { currentPage.serviceCharge = 1; renderAll(); }, 300));
+        document.getElementById('pettyCashSearchInput').addEventListener('input', debounce(() => { currentPage.pettyCash = 1; renderAll(); }, 300));
+        document.getElementById('chequePaymentsSearchInput').addEventListener('input', debounce(() => { currentPage.chequePayments = 1; renderAll(); }, 300));
+        document.getElementById('combinedSearchInput').addEventListener('input', debounce(() => { currentPage.combinedPayments = 1; renderAll(); }, 300));
+        
+        document.getElementById('serviceChargeFilterPaymentType').addEventListener('change', () => { currentPage.serviceCharge = 1; renderAll(); });
+        document.getElementById('serviceChargeFilterResident').addEventListener('change', () => { currentPage.serviceCharge = 1; renderAll(); });
+        document.getElementById('serviceChargeFilterFlat').addEventListener('change', () => { currentPage.serviceCharge = 1; renderAll(); });
+        document.getElementById('pettyCashFilterCategory').addEventListener('change', () => { currentPage.pettyCash = 1; renderAll(); });
+        document.getElementById('pettyCashFilterSite').addEventListener('change', () => { currentPage.pettyCash = 1; renderAll(); });
+
+        document.getElementById('serviceChargeItemsPerPage').addEventListener('change', () => { currentPage.serviceCharge = 1; renderTable(); });
+        document.getElementById('pettyCashItemsPerPage').addEventListener('change', () => { currentPage.pettyCash = 1; renderTable(); });
+        document.getElementById('chequePaymentsItemsPerPage').addEventListener('change', () => { currentPage.chequePayments = 1; renderTable(); });
+        document.getElementById('combinedItemsPerPage').addEventListener('change', () => { currentPage.combinedPayments = 1; renderTable(); });
+        
+        document.getElementById('serviceChargePrevBtn').addEventListener('click', () => {
+            if ((currentPage.serviceCharge || 1) > 1) {
+                currentPage.serviceCharge--;
+                renderTable();
+            }
+        });
+        document.getElementById('serviceChargeNextBtn').addEventListener('click', () => {
+            const totalPages = Math.ceil(getFilteredAndSortedData().length / parseInt(document.getElementById('serviceChargeItemsPerPage').value));
+            if ((currentPage.serviceCharge || 1) < totalPages) {
+                currentPage.serviceCharge++;
+                renderTable();
+            }
+        });
+        document.getElementById('pettyCashPrevBtn').addEventListener('click', () => {
+            if ((currentPage.pettyCash || 1) > 1) {
+                currentPage.pettyCash--;
+                renderTable();
+            }
+        });
+        document.getElementById('pettyCashNextBtn').addEventListener('click', () => {
+            const totalPages = Math.ceil(getFilteredAndSortedData().length / parseInt(document.getElementById('pettyCashItemsPerPage').value));
+            if ((currentPage.pettyCash || 1) < totalPages) {
+                currentPage.pettyCash++;
+                renderTable();
+            }
+        });
+        document.getElementById('chequePaymentsPrevBtn').addEventListener('click', () => {
+            if ((currentPage.chequePayments || 1) > 1) {
+                currentPage.chequePayments--;
+                renderTable();
+            }
+        });
+        document.getElementById('chequePaymentsNextBtn').addEventListener('click', () => {
+            const totalPages = Math.ceil(getFilteredAndSortedData().length / parseInt(document.getElementById('chequePaymentsItemsPerPage').value));
+            if ((currentPage.chequePayments || 1) < totalPages) {
+                currentPage.chequePayments++;
+                renderTable();
+            }
+        });
+        document.getElementById('combinedPrevBtn').addEventListener('click', () => {
+            if ((currentPage.combinedPayments || 1) > 1) {
+                currentPage.combinedPayments--;
+                renderTable();
+            }
+        });
+        document.getElementById('combinedNextBtn').addEventListener('click', () => {
+            const totalPages = Math.ceil(getFilteredAndSortedData().length / parseInt(document.getElementById('combinedItemsPerPage').value));
+            if ((currentPage.combinedPayments || 1) < totalPages) {
+                currentPage.combinedPayments++;
+                renderTable();
+            }
+        });
+
+        document.getElementById('serviceChargeStartDate').addEventListener('change', () => { currentPage.serviceCharge = 1; renderAll(); });
+        document.getElementById('serviceChargeEndDate').addEventListener('change', () => { currentPage.serviceCharge = 1; renderAll(); });
+        document.getElementById('pettyCashStartDate').addEventListener('change', () => { currentPage.pettyCash = 1; renderAll(); });
+        document.getElementById('pettyCashEndDate').addEventListener('change', () => { currentPage.pettyCash = 1; renderAll(); });
+        document.getElementById('chequePaymentsStartDate').addEventListener('change', () => { currentPage.chequePayments = 1; renderAll(); });
+        document.getElementById('chequePaymentsEndDate').addEventListener('change', () => { currentPage.chequePayments = 1; renderAll(); });
+        document.getElementById('combinedStartDate').addEventListener('change', () => { currentPage.combinedPayments = 1; renderAll(); });
+        document.getElementById('combinedEndDate').addEventListener('change', () => { currentPage.combinedPayments = 1; renderAll(); });
+
+        document.getElementById('serviceChargeResetFiltersBtn').addEventListener('click', () => {
+            document.getElementById('serviceChargeSearchInput').value = '';
+            document.getElementById('serviceChargeFilterPaymentType').value = 'all';
+            document.getElementById('serviceChargeFilterResident').value = 'all';
+            document.getElementById('serviceChargeFilterFlat').value = 'all';
+            document.getElementById('serviceChargeStartDate').value = '';
+            document.getElementById('serviceChargeEndDate').value = '';
+            currentPage.serviceCharge = 1;
+            renderAll();
+        });
+        document.getElementById('pettyCashResetFiltersBtn').addEventListener('click', () => {
+            document.getElementById('pettyCashSearchInput').value = '';
+            document.getElementById('pettyCashFilterCategory').value = 'all';
+            document.getElementById('pettyCashFilterSite').value = 'all';
+            document.getElementById('pettyCashStartDate').value = '';
+            document.getElementById('pettyCashEndDate').value = '';
+            currentPage.pettyCash = 1;
+            renderAll();
+        });
+        document.getElementById('chequePaymentsResetFiltersBtn').addEventListener('click', () => {
+            document.getElementById('chequePaymentsSearchInput').value = '';
+            document.getElementById('chequePaymentsStartDate').value = '';
+            document.getElementById('chequePaymentsEndDate').value = '';
+            currentPage.chequePayments = 1;
+            renderAll();
+        });
+        document.getElementById('combinedResetFiltersBtn').addEventListener('click', () => {
+            document.getElementById('combinedSearchInput').value = '';
+            document.getElementById('combinedStartDate').value = '';
+            document.getElementById('combinedEndDate').value = '';
+            currentPage.combinedPayments = 1;
+            renderAll();
+        });
+        
+        document.getElementById('importServiceChargeFile').addEventListener('change', handleImport);
+        document.getElementById('importPettyCashFile').addEventListener('change', handleImport);
+        document.getElementById('importChequePaymentsFile').addEventListener('change', handleImport);
+        document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
+        document.getElementById('exportServiceChargePdfBtn').addEventListener('click', exportToPdf);
+        document.getElementById('exportPettyCashPdfBtn').addEventListener('click', exportToPdf);
+        document.getElementById('exportChequePaymentsPdfBtn').addEventListener('click', exportToPdf);
+        document.getElementById('exportCombinedPdfBtn').addEventListener('click', exportToPdf);
+        
+        document.querySelectorAll('.toggle-report-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                const targetId = button.getAttribute('data-report');
+                document.getElementById(targetId).classList.toggle('hidden');
+            });
+        });
+
+        document.getElementById('manageFieldsBtn').addEventListener('click', () => {
+            document.getElementById('manageFieldsSection').classList.toggle('hidden');
+        });
+        document.getElementById('managePaymentTypesBtn').addEventListener('click', () => {
+            document.getElementById('managePaymentTypesSection').classList.toggle('hidden');
+        });
+        document.getElementById('manageExpenseTypesBtn').addEventListener('click', () => {
+            document.getElementById('manageExpenseTypesSection').classList.toggle('hidden');
+        });
+        document.getElementById('managePettyCashFieldsBtn').addEventListener('click', () => {
+            document.getElementById('managePettyCashFieldsSection').classList.toggle('hidden');
+        });
+        document.getElementById('manageChequeFieldsBtn').addEventListener('click', () => {
+            document.getElementById('manageChequeFieldsSection').classList.toggle('hidden');
+        });
+
+        document.getElementById('addFieldBtn').addEventListener('click', () => addField('serviceCharge'));
+        document.getElementById('newFieldName').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addField('serviceCharge');
+            }
+        });
+        document.getElementById('addPettyCashFieldBtn').addEventListener('click', () => addField('pettyCash'));
+        document.getElementById('newPettyCashFieldName').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addField('pettyCash');
+            }
+        });
+        document.getElementById('addChequeFieldBtn').addEventListener('click', () => addField('chequePayments'));
+        document.getElementById('newChequeFieldName').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addField('chequePayments');
+            }
+        });
+
+        document.getElementById('addPaymentTypeOptionBtn').addEventListener('click', addPaymentTypeOption);
+        document.getElementById('newPaymentTypeOption').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addPaymentTypeOption();
+            }
+        });
+        document.getElementById('addExpenseTypeOptionBtn').addEventListener('click', addExpenseTypeOption);
+        document.getElementById('newExpenseTypeOption').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addExpenseTypeOption();
+            }
+        });
+
+        document.getElementById('downloadServiceChargeLink').addEventListener('click', (event) => {
+            const csvData = convertToCSV(serviceChargeData);
+            const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            event.target.href = url;
+        });
+
+        document.getElementById('downloadPettyCashLink').addEventListener('click', (event) => {
+            const csvData = convertToCSV(pettyCashData);
+            const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            event.target.href = url;
+        });
+
+        document.getElementById('downloadChequePaymentsLink').addEventListener('click', (event) => {
+            const csvData = convertToCSV(chequePaymentsData);
+            const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            event.target.href = url;
+        });
+        
+        document.getElementById('downloadCombinedLink').addEventListener('click', (event) => {
+            const combinedData = getCombinedData();
+            const csvData = convertToCSV(combinedData);
+            const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            event.target.href = url;
+        });
+
+        function renderAll() {
+            populateFiltersAndDatalists();
+            updateActiveFiltersDisplay();
+            renderForm();
+            renderTable();
+            const filteredData = getFilteredAndSortedData();
+            renderSummaries(filteredData);
+            renderFieldManager();
+            if (activeTab === 'pettyCash') {
+                updateDenominationDisplay();
+            }
+        }
+
+        // Initial load and render
+        loadData();
+        applySavedTheme();
+        
+        // Initialize current page and sort for all tabs
+        currentPage.serviceCharge = 1;
+        currentPage.pettyCash = 1;
+        currentPage.chequePayments = 1;
+        currentPage.combinedPayments = 1;
+        currentSortColumn.serviceCharge = 'Date';
+        currentSortColumn.pettyCash = 'Date';
+        currentSortColumn.chequePayments = 'Date';
+        currentSortColumn.combinedPayments = 'Date';
+        currentSortDirection.serviceCharge = 'asc';
+        currentSortDirection.pettyCash = 'asc';
+        currentSortDirection.chequePayments = 'asc';
+        currentSortDirection.combinedPayments = 'asc';
+
+        // Add event listeners for denomination inputs
+        document.querySelectorAll('.petty-cash-denominations input').forEach(input => {
+            input.addEventListener('input', handleDenominationInput);
+        });
+
+        // Initial render for the default active tab
+        renderAll();
+    </script>
+</body>
+</html>
